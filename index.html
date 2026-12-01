@@ -347,9 +347,9 @@ let curWeek=0, wfilter=0;
 function wc(w){return `var(--w${w})`;}
 // ---------- weeks nav
 function navWeeks(){
-  $('weeks').innerHTML=`<button class="wk${curWeek===0?' on':''}" data-w="0">처음</button><button class="wk rxb${curWeek==='rx'?' on':''}" data-w="rx">Named reaction</button><button class="wk smb${curWeek==='sum'?' on':''}" data-w="sum">반응정리 · 시약<small>중간</small></button>`+WK.filter(w=>!w.mid).map(w=>`<button class="wk fin${curWeek===w.w?' on':''}" data-w="${w.w}" style="--wc:${wc(w.w)}">${w.lab}</button>`).join('')+`<a class="wk midlink" href="mid.html">중간 1–8주차 사이트 ↗</a>`+(WK.some(w=>w.mid&&curWeek===w.w)?`<button class="wk midw on" data-w="${curWeek}">${curWeek}주차<small>중간</small></button>`:'')+`<button class="wk fct${curWeek==='fac'?' on':''}" data-w="fac">문제공장</button>`+`<button class="wk ulb${curWeek==='ul'?' on':''}" data-w="ul">밑줄 모음</button>`;
+  $('weeks').innerHTML=`<button class="wk${curWeek===0?' on':''}" data-w="0">처음</button><button class="wk rxb${curWeek==='rx'?' on':''}" data-w="rx">Named reaction</button><button class="wk smb${curWeek==='sumf'?' on':''}" data-w="sumf">반응정리 · 시약<small>기말</small></button><button class="wk smb${curWeek==='sum'?' on':''}" data-w="sum">반응정리 · 시약<small>중간</small></button>`+WK.filter(w=>!w.mid).map(w=>`<button class="wk fin${curWeek===w.w?' on':''}" data-w="${w.w}" style="--wc:${wc(w.w)}">${w.lab}</button>`).join('')+`<a class="wk midlink" href="mid.html">중간 1–8주차 사이트 ↗</a>`+(WK.some(w=>w.mid&&curWeek===w.w)?`<button class="wk midw on" data-w="${curWeek}">${curWeek}주차<small>중간</small></button>`:'')+`<button class="wk fct${curWeek==='fac'?' on':''}" data-w="fac">문제공장</button>`+`<button class="wk ulb${curWeek==='ul'?' on':''}" data-w="ul">밑줄 모음</button>`;
 }
-$('weeks').addEventListener('click',e=>{const b=e.target.closest('.wk');if(!b)return;clearQ();if(b.dataset.w==='rx'){openRx();return;}if(b.dataset.w==='sum'){openSum();return;}if(b.dataset.w==='test'){openTest();return;}if(b.dataset.w==='fac'){openFac();return;}if(b.dataset.w==='ul'){openUl();return;}const w=+b.dataset.w; w?openWeek(w):goHome();});
+$('weeks').addEventListener('click',e=>{const b=e.target.closest('.wk');if(!b)return;clearQ();if(b.dataset.w==='rx'){openRx();return;}if(b.dataset.w==='sumf'){openSum(null,'sumf');return;}if(b.dataset.w==='sum'){openSum();return;}if(b.dataset.w==='test'){openTest();return;}if(b.dataset.w==='fac'){openFac();return;}if(b.dataset.w==='ul'){openUl();return;}const w=+b.dataset.w; w?openWeek(w):goHome();});
 $('home-btn').onclick=()=>{clearQ();goHome();};
 // ---------- home
 $('wgrid').innerHTML=WK.map((w,k)=>(k===0?'<h3 class="ghd">기말 · 9주차~ (17장~)</h3>':'')+(w.mid&&!WK[k-1].mid?'<h3 class="ghd mid">중간고사 범위 · 1–8주차</h3>':'')+`<section class="wcard${w.mid?' midc':''}" style="--wc:${wc(w.w)}"><h2>${w.mid?w.w+'주차 <small>중간</small>':w.lab} <button data-w="${w.w}">페이지 열기</button></h2><div class="t">${esc(w.title)}</div><div class="dchips">`+
@@ -473,12 +473,12 @@ const TIPS=['Mannich','Fischer indole','POCl3','Friedel','NaBH4','SNAr','광학�
 $('tips').innerHTML=TIPS.map(t=>`<button>${t}</button>`).join('');
 $('tips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.textContent;search();}});
 function show(v){$('home').hidden=v!=='home';$('results').hidden=v!=='results';$('frames').hidden=v!=='frames';$('rx').hidden=v!=='rx';$('fac').hidden=v!=='fac';$('sum').hidden=v!=='sum';$('ulv').hidden=v!=='ul';if(v!=='rx')rxStop();if(v!=='frames')$('backrx').hidden=true;}
-let SUMOK=false;
-function openSum(sec){curWeek='sum';navWeeks();show('sum');try{localStorage.setItem('hubweek','sum')}catch(e){}
+let SUMFILE=null;
+function openSum(sec,file){file=file||'sum';curWeek=file;navWeeks();show('sum');try{localStorage.setItem('hubweek',file)}catch(e){}
   const box=$('sumin');
   const go2=()=>{if(sec){const el=document.getElementById('sm-'+sec);if(el){el.scrollIntoView({behavior:'smooth'});if(el.classList.contains('ionc')){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1800);}}}};
-  if(SUMOK){go2();return;}
-  fetch('sum.html').then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{box.innerHTML=t;SUMOK=true;sumWire(box);go2();}).catch(()=>{box.innerHTML='<p class="lead" style="padding:20px">불러오지 못했어요. 새로고침해 주세요.</p>';});
+  if(SUMFILE===file){go2();return;}
+  fetch(file+'.html').then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{box.innerHTML=t;SUMFILE=file;sumWire(box);go2();}).catch(()=>{box.innerHTML='<p class="lead" style="padding:20px">불러오지 못했어요. 새로고침해 주세요.</p>';});
 }
 function sumWire(box){
   box.addEventListener('click',ev=>{
@@ -966,6 +966,6 @@ document.addEventListener('keydown',e=>{if(curWeek!=='fac'||document.activeEleme
 // ---------- start
 navWeeks();
 let st=0;try{st=localStorage.getItem('hubweek')||0}catch(e){}
-if(st==='rx') openRx(); else if(st==='sum') openSum(); else if(st==='test') goHome(); else if(st==='fac') openFac(); else if(st==='ul') openUl(); else if(+st&&WMAP[+st]) openWeek(+st); else goHome();
+if(st==='rx') openRx(); else if(st==='sumf') openSum(null,'sumf'); else if(st==='sum') openSum(); else if(st==='test') goHome(); else if(st==='fac') openFac(); else if(st==='ul') openUl(); else if(+st&&WMAP[+st]) openWeek(+st); else goHome();
 </script></body></html>
 </body></html>
