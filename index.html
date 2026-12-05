@@ -60,6 +60,8 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 .empty{background:var(--paper);border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--sub);font-size:14px}
 #frames{position:absolute;inset:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#fillv{position:absolute;inset:0}
+#fillv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 [hidden]{display:none!important}
 .toast{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:6px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s}
 .toast.on{opacity:.92}
@@ -152,7 +154,8 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 @media (max-width:760px){.rxwrap{grid-template-columns:minmax(0,1fr)}.rxside{min-width:0}.rxside{position:static}#rxlist{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:4px;scrollbar-width:none}#rxlist::-webkit-scrollbar{display:none}.rxi{flex:none;border-color:var(--line);background:var(--paper)}.rxi small,.rxi .c{display:none}.rxcard{padding:13px 12px}.stage{min-height:160px}.rxh h2{font-size:18px}}
 
 .wk.smb{border-color:#6b8e23;color:#6b8e23}.wk.smb.on{background:#6b8e23;border-color:#6b8e23;color:#fff}
-.wk.fct{border-color:#b7791f;color:#b7791f}.wk.fct.on{background:#b7791f;border-color:#b7791f;color:#fff}
+.wk.fct{border-color:#b7791f;color:#b7791f}
+.wk.flb{border-color:#0f766e;color:#0f766e}.wk.fct.on{background:#b7791f;border-color:#b7791f;color:#fff}
 #fac{position:absolute;inset:0;overflow:auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom,0px))}
 .fwrap{max-width:1100px;margin:0 auto}
 .fhead h2{margin:0;font-family:'Poppins','Noto Sans KR',sans-serif;font-size:21px}
@@ -311,7 +314,7 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 <main>
  <div id="home"><div class="in">
   <p class="lead"><b>기말(17장~, 9주차부터)</b> 가리고 외우기 페이지와 <b>중간 1–8주차</b> 페이지를 한곳에 모았어요. 기말 페이지의 구조 그림은 모두 교재 스킴에서 가져왔어요. 검색하면 기말·중간 전체에서 찾아주고, 결과를 누르면 해당 카드로 바로 이동해요. 중간 범위 Named reaction 64개·반응정리는 <b>중간</b> 표시를 달아 그대로 두었고, 중간 종합 테스트·문제공장은 <b>중간 1–8주차 사이트</b> 탭에서 열 수 있어요.</p>
-  <button class="rxhome" id="rxhome"><b>Named reaction · 기말 20개 + 중간 64개</b><span>기말·중간 모두 곡선 화살표 단계 애니메이션 (기말은 교재 그림도 마지막 단계에) · 누르면 어디서 쓰였는지 바로 이동</span></button><button class="rxhome" id="fachome" style="border-left-color:#b7791f"><b>문제공장 · 빈칸 채우기</b><span>전체 반응 단계에서 중간체·시약 빈칸 채우기 + named reaction 기능 문제를 무한 생성</span></button><button class="rxhome" id="ulhome" style="border-left-color:#e8590c"><b>밑줄 모아보기 <span id="ulcnt"></span></b><span>주차 페이지에서 내가 밑줄 친 칸만 한곳에 모아 다시 보기</span></button><button class="rxhome" id="testhome" hidden style="border-left-color:var(--acc)"><b>1–8주차 종합 테스트 <small style="font-weight:500">(중간)</small></b><span>구조 ↔ 약물명 · 시약 보고 반응 이름·기능·생성물 맞히기</span></button><section class="finsec" id="finsec"><div class="finh"><h3>교재 최종구조 모아보기<small id="fincnt"></small></h3><button id="finhide" aria-pressed="false">이름 가리기</button><button id="finshuf" hidden>섞기</button><button id="finfold" aria-expanded="true">접기</button></div><div id="finbody"><div class="fchips" id="finchips"></div><div class="fgal" id="fingal"></div></div></section>
+  <button class="rxhome" id="rxhome"><b>Named reaction · 기말 20개 + 중간 64개</b><span>기말·중간 모두 곡선 화살표 단계 애니메이션 (기말은 교재 그림도 마지막 단계에) · 누르면 어디서 쓰였는지 바로 이동</span></button><button class="rxhome" id="fachome" style="border-left-color:#b7791f"><b>문제공장 · 빈칸 채우기</b><span>전체 반응 단계에서 중간체·시약 빈칸 채우기 + named reaction 기능 문제를 무한 생성</span></button><button class="rxhome" id="fillhome" style="border-left-color:#0f766e"><b>전합성 채우기 · 말암기표</b><span>출발물질과 최종 구조만 보고 시약·중간체 칸을 직접 채우기 (단계 수 가리기 가능) · 65종 한 줄 말암기표</span></button><button class="rxhome" id="ulhome" style="border-left-color:#e8590c"><b>밑줄 모아보기 <span id="ulcnt"></span></b><span>주차 페이지에서 내가 밑줄 친 칸만 한곳에 모아 다시 보기</span></button><button class="rxhome" id="testhome" hidden style="border-left-color:var(--acc)"><b>1–8주차 종합 테스트 <small style="font-weight:500">(중간)</small></b><span>구조 ↔ 약물명 · 시약 보고 반응 이름·기능·생성물 맞히기</span></button><section class="finsec" id="finsec"><div class="finh"><h3>교재 최종구조 모아보기<small id="fincnt"></small></h3><button id="finhide" aria-pressed="false">이름 가리기</button><button id="finshuf" hidden>섞기</button><button id="finfold" aria-expanded="true">접기</button></div><div id="finbody"><div class="fchips" id="finchips"></div><div class="fgal" id="fingal"></div></div></section>
   <div class="wgrid" id="wgrid"></div>
   <div id="starhome"></div>
   <div class="tips">이런 걸 찾아보세요: <span id="tips"></span></div>
@@ -319,6 +322,7 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
  </div></div>
  <div id="results" hidden><div class="in"><p class="rhead" id="rhead"></p><div class="filt" id="filt"></div><div class="rlist" id="rlist"></div><p class="copy">© 면역반 민서정리 @water_.color_</p></div></div>
  <div id="frames" hidden></div>
+ <div id="fillv" hidden></div>
  <div id="sum" hidden><div id="sumin"><p class="lead" style="padding:20px">불러오는 중…</p></div></div>
  <div id="ulv" hidden><div class="ulw" id="ulin"></div><p class="copy">© 면역반 민서정리 @water_.color_</p></div>
  <div id="fac" hidden><div class="fwrap" id="facin"></div><p class="copy">© 면역반 민서정리 @water_.color_</p></div>
@@ -349,9 +353,9 @@ let curWeek=0, wfilter=0;
 function wc(w){return `var(--w${w})`;}
 // ---------- weeks nav
 function navWeeks(){
-  $('weeks').innerHTML=`<button class="wk${curWeek===0?' on':''}" data-w="0">처음</button><button class="wk rxb${curWeek==='rx'?' on':''}" data-w="rx">Named reaction</button><button class="wk smb${curWeek==='sumf'?' on':''}" data-w="sumf">반응정리 · 시약<small>기말</small></button><button class="wk smb${curWeek==='sum'?' on':''}" data-w="sum">반응정리 · 시약<small>중간</small></button>`+WK.filter(w=>!w.mid).map(w=>`<button class="wk fin${curWeek===w.w?' on':''}" data-w="${w.w}" style="--wc:${wc(w.w)}">${w.lab}</button>`).join('')+`<a class="wk midlink" href="mid.html">중간 1–8주차 사이트 ↗</a>`+(WK.some(w=>w.mid&&curWeek===w.w)?`<button class="wk midw on" data-w="${curWeek}">${curWeek}주차<small>중간</small></button>`:'')+`<button class="wk fct${curWeek==='fac'?' on':''}" data-w="fac">문제공장</button>`+`<button class="wk ulb${curWeek==='ul'?' on':''}" data-w="ul">밑줄 모음</button>`;
+  $('weeks').innerHTML=`<button class="wk${curWeek===0?' on':''}" data-w="0">처음</button><button class="wk rxb${curWeek==='rx'?' on':''}" data-w="rx">Named reaction</button><button class="wk smb${curWeek==='sumf'?' on':''}" data-w="sumf">반응정리 · 시약<small>기말</small></button><button class="wk smb${curWeek==='sum'?' on':''}" data-w="sum">반응정리 · 시약<small>중간</small></button>`+WK.filter(w=>!w.mid).map(w=>`<button class="wk fin${curWeek===w.w?' on':''}" data-w="${w.w}" style="--wc:${wc(w.w)}">${w.lab}</button>`).join('')+`<a class="wk midlink" href="mid.html">중간 1–8주차 사이트 ↗</a>`+(WK.some(w=>w.mid&&curWeek===w.w)?`<button class="wk midw on" data-w="${curWeek}">${curWeek}주차<small>중간</small></button>`:'')+`<button class="wk flb${curWeek==='fill'?' on':''}" data-w="fill">전합성 채우기</button>`+`<button class="wk fct${curWeek==='fac'?' on':''}" data-w="fac">문제공장</button>`+`<button class="wk ulb${curWeek==='ul'?' on':''}" data-w="ul">밑줄 모음</button>`;
 }
-$('weeks').addEventListener('click',e=>{const b=e.target.closest('.wk');if(!b)return;clearQ();if(b.dataset.w==='rx'){openRx();return;}if(b.dataset.w==='sumf'){openSum(null,'sumf');return;}if(b.dataset.w==='sum'){openSum();return;}if(b.dataset.w==='test'){openTest();return;}if(b.dataset.w==='fac'){openFac();return;}if(b.dataset.w==='ul'){openUl();return;}const w=+b.dataset.w; w?openWeek(w):goHome();});
+$('weeks').addEventListener('click',e=>{const b=e.target.closest('.wk');if(!b)return;clearQ();if(b.dataset.w==='rx'){openRx();return;}if(b.dataset.w==='sumf'){openSum(null,'sumf');return;}if(b.dataset.w==='sum'){openSum();return;}if(b.dataset.w==='test'){openTest();return;}if(b.dataset.w==='fill'){openFill();return;}if(b.dataset.w==='fac'){openFac();return;}if(b.dataset.w==='ul'){openUl();return;}const w=+b.dataset.w; w?openWeek(w):goHome();});
 $('home-btn').onclick=()=>{clearQ();goHome();};
 // ---------- home
 $('wgrid').innerHTML=WK.map((w,k)=>(k===0?'<h3 class="ghd">기말 · 9주차~ (17장~)</h3>':'')+(w.mid&&!WK[k-1].mid?'<h3 class="ghd mid">중간고사 범위 · 1–8주차</h3>':'')+`<section class="wcard${w.mid?' midc':''}" style="--wc:${wc(w.w)}"><h2>${w.mid?w.w+'주차 <small>중간</small>':w.lab} <button data-w="${w.w}">페이지 열기</button></h2><div class="t">${esc(w.title)}</div><div class="dchips">`+
@@ -480,7 +484,7 @@ ulBadge();
 const TIPS=['Mannich','Fischer indole','POCl3','Friedel','NaBH4','SNAr','광학분할','tartaric','Hofmann','아지드','LDA','Grignard','이탈기'];
 $('tips').innerHTML=TIPS.map(t=>`<button>${t}</button>`).join('');
 $('tips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.textContent;search();}});
-function show(v){$('home').hidden=v!=='home';$('results').hidden=v!=='results';$('frames').hidden=v!=='frames';$('rx').hidden=v!=='rx';$('fac').hidden=v!=='fac';$('sum').hidden=v!=='sum';$('ulv').hidden=v!=='ul';if(v!=='rx')rxStop();if(v!=='frames')$('backrx').hidden=true;}
+function show(v){$('home').hidden=v!=='home';$('fillv').hidden=v!=='fill';$('results').hidden=v!=='results';$('frames').hidden=v!=='frames';$('rx').hidden=v!=='rx';$('fac').hidden=v!=='fac';$('sum').hidden=v!=='sum';$('ulv').hidden=v!=='ul';if(v!=='rx')rxStop();if(v!=='frames')$('backrx').hidden=true;}
 let SUMFILE=null;
 function openSum(sec,file){file=file||'sum';curWeek=file;navWeeks();show('sum');try{localStorage.setItem('hubweek',file)}catch(e){}
   const box=$('sumin');
@@ -619,6 +623,13 @@ $('rxq').addEventListener('input',rxList);
 $('rxonly').onclick=()=>{RXONLY=!RXONLY;rxList();};
 $('rxlist').addEventListener('click',e=>{const b=e.target.closest('.rxi');if(b)openRx(b.dataset.id);});
 $('rxhome').onclick=()=>openRx();$('testhome').onclick=()=>openTest();$('fachome').onclick=()=>openFac();
+$('fillhome').onclick=()=>openFill();
+let FILLF=null;
+function openFill(){
+  curWeek='fill';navWeeks();show('fill');
+  try{localStorage.setItem('hubweek','fill')}catch(e){}
+  if(!FILLF){FILLF=document.createElement('iframe');FILLF.title='전합성 채우기 · 말암기표';FILLF.src='fill.html';$('fillv').appendChild(FILLF);}
+}
 function openRx(id){
   curWeek='rx';navWeeks();show('rx');
   try{localStorage.setItem('hubweek','rx')}catch(e){}
@@ -1046,6 +1057,6 @@ document.addEventListener('keydown',e=>{if(curWeek!=='fac'||document.activeEleme
 // ---------- start
 navWeeks();
 let st=0;try{st=localStorage.getItem('hubweek')||0}catch(e){}
-if(st==='rx') openRx(); else if(st==='sumf') openSum(null,'sumf'); else if(st==='sum') openSum(); else if(st==='test') goHome(); else if(st==='fac') openFac(); else if(st==='ul') openUl(); else if(+st&&WMAP[+st]) openWeek(+st); else goHome();
+if(st==='rx') openRx(); else if(st==='sumf') openSum(null,'sumf'); else if(st==='sum') openSum(); else if(st==='test') goHome(); else if(st==='fill') openFill(); else if(st==='fac') openFac(); else if(st==='ul') openUl(); else if(+st&&WMAP[+st]) openWeek(+st); else goHome();
 </script></body></html>
 </body></html>
