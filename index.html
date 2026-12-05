@@ -214,6 +214,8 @@ mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
 .fbtn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:999px;padding:7px 16px;cursor:pointer}
 .fbtn.g{background:transparent;color:var(--ink);border-color:var(--line)}
 .fbtn.o{background:#b7791f;border-color:#b7791f;color:#fff}
+.fnote{font-size:12px;color:var(--sub);align-self:center;white-space:normal;flex:0 1 auto;min-width:0}
+.finq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;align-items:center;justify-content:center;min-height:140px}.finq img{max-width:100%;max-height:320px;height:auto;width:auto;display:block}@media (max-width:600px){.finq img{max-height:240px}}
 .fres{margin-top:12px;border-radius:10px;padding:10px 12px;font-size:13.5px;background:var(--bg);border-left:4px solid #b7791f}
 .fres b{font-size:14.5px}
 .enq{font-size:16px;line-height:1.6;background:var(--bg);border:1px solid var(--line);border-left:4px solid #b7791f;border-radius:10px;padding:12px 14px;margin-top:6px;font-family:ui-sans-serif,-apple-system,"Segoe UI",sans-serif}
@@ -356,6 +358,12 @@ $('wgrid').innerHTML=WK.map((w,k)=>(k===0?'<h3 class="ghd">기말 · 9주차~ (1
   w.drugs.map(d=>`<button class="dchip" data-w="${w.w}" data-d="${esc(d[0])}">${esc(d[1])}${d[2]?`<small>${esc(d[2])}</small>`:''}</button>`).join('')+`</div></section>`).join('');
 $('wgrid').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(c){go(+c.dataset.w,c.dataset.d,-1);return;}const b=e.target.closest('h2 button');if(b)openWeek(+b.dataset.w);});
 
+// ---------- 약물별 교재 단원(장)
+const DCH={"acv":[28],"adv":[28],"ambro":[16],"amio":[18],"amlo":[19],"ana":[29],"apap":[22],"ari":[13],"ator":[20],"aze":[23],"ben":[22],"bena":[19],"cam":[25],"cef":[25],"cel":[22],"cet":[23],"cilo":[20],"cim":[23],"cip":[25],"clop":[20],"cpa":[29],"dib":[14],"diclo":[22],"dilt":[18],"dmp":[30],"doxa":[18],"enal":[19],"epr":[30],"ezet":[20],"feno":[16],"fex":[23],"flu":[26],"formo":[16],"fua":[29],"furo":[17],"gem":[29],"glim":[21],"hcq":[24],"hctz":[17],"ibu":[22],"ima":[29],"indo":[22],"ino":[27],"ket":[26],"lid":[14],"lmv":[28],"lor":[23],"lpr":[30],"lvt":[31],"mef":[24],"met":[24],"milr":[18],"monte":[16],"mtx":[29],"nife":[18],"ofl":[25],"ome":[23],"ond":[13],"orl":[31],"osl":[28],"par":[13],"pir":[22],"pra":[23],"pzn":[27],"que":[13],"rami":[19],"repa":[21],"rosi":[21],"rosu":[20],"ser":[13],"sil":[15],"simv":[20],"suli":[22],"sum":[13],"tam":[29],"tio":[16],"tlt":[30],"vals":[19],"var":[15],"vera":[18]};
+const CHS=[...new Set(Object.values(DCH).flat())].sort((x,y)=>x-y);
+// 이름이 그림 안에 인쇄된 약물은 이름을 지운 사본(finq/)을 쓴다
+const FINQX=new Set(["alfentanil", "bac", "bip", "cdopa", "cpz", "etomidate", "fentanyl", "ketamine", "ldopa", "methylphenidate", "modafinil", "monte", "orl", "osl", "phenobarbital", "rop", "sel", "tio", "triazolam", "var", "vpa"]);
+const finSrc=(id,hide)=>((hide&&FINQX.has(id))?'finq/':'fin/')+id+'.webp';
 // ---------- 교재 최종구조 갤러리
 const FIN=WK.flatMap(w=>w.drugs.map(d=>({w:w.w,id:d[0],n:d[1],k:d[2]||''})));
 let finW=0,finHide=false,finShuf=false,finOrd=null,finCur=-1;const finRev=new Set();
@@ -365,13 +373,13 @@ function renderFin(){
   $('fincnt').textContent=`${FIN.length}종 · 교과서 그림`;
   $('finchips').innerHTML=[0,...WK.map(w=>w.w)].map(w=>`<button data-w="${w}" class="${w===finW?'on':''}">${w?WL(w):'전체'}</button>`).join('');
   const L=finList();
-  $('fingal').innerHTML=L.map(x=>`<figure class="ft${finHide&&!finRev.has(x.id)?' hid':''}" data-d="${esc(x.id)}" style="--wc:${wc(x.w)}"><div class="fim"><img loading="lazy" decoding="async" src="fin/${esc(x.id)}.webp" alt="${esc(finHide&&!finRev.has(x.id)?'최종구조':x.n+' 최종구조')}"></div><figcaption><span class="wb">${WS(x.w)}</span><b class="nm">${esc(x.n)}</b><span class="q">탭→이름</span><small class="nm">${esc(x.k)}</small></figcaption></figure>`).join('');
+  $('fingal').innerHTML=L.map(x=>`<figure class="ft${finHide&&!finRev.has(x.id)?' hid':''}" data-d="${esc(x.id)}" style="--wc:${wc(x.w)}"><div class="fim"><img loading="lazy" decoding="async" src="${esc(finSrc(x.id,finHide&&!finRev.has(x.id)))}" alt="${esc(finHide&&!finRev.has(x.id)?'최종구조':x.n+' 최종구조')}"></div><figcaption><span class="wb">${WS(x.w)}</span><b class="nm">${esc(x.n)}</b><span class="q">탭→이름</span><small class="nm">${esc(x.k)}</small></figcaption></figure>`).join('');
   const hb=$('finhide');hb.classList.toggle('on',finHide);hb.setAttribute('aria-pressed',finHide);$('finshuf').hidden=!finHide;$('finshuf').classList.toggle('on',finShuf);
   $('finbody').hidden=finFold;const fb=$('finfold');fb.textContent=finFold?'펼치기':'접기';fb.setAttribute('aria-expanded',!finFold);
 }
 function finShow(i){const L=finList();if(!L.length)return;finCur=(i+L.length)%L.length;const x=L[finCur];
   const hide=finHide&&!finRev.has(x.id);
-  $('finbig').src=`fin/${x.id}.webp`;$('finbig').alt=hide?'최종구조':x.n;
+  $('finbig').src=finSrc(x.id,hide);$('finbig').alt=hide?'최종구조':x.n;
   $('finnm').innerHTML=hide?'<button class="fbtn g" id="finrev" style="font-size:13px">이름 보기</button>':`${esc(x.n)}<small>${WL(x.w)}${x.k?' · '+esc(x.k):''}</small>`;
   const rv=$('finrev');if(rv)rv.onclick=()=>{finRev.add(x.id);renderFin();finShow(finCur);};
   $('finlb').hidden=false;}
@@ -690,7 +698,8 @@ function facData(){
   });
   return FD;
 }
-const FS={mode:'blank',weeks:[9,10,11,12,13,14,15],n:3,target:'mix',how:'mc'};
+const FS={mode:'blank',weeks:[9,10,11,12,13,14,15],n:3,target:'mix',how:'mc',fweeks:[],fchap:[]};
+try{if(!Array.isArray(FS.fweeks))FS.fweeks=[];if(!Array.isArray(FS.fchap))FS.fchap=[];}catch(e){}
 try{Object.assign(FS,JSON.parse(localStorage.getItem('facset')||'{}'));}catch(e){}
 let FST={ok:0,tot:0,streak:0};try{Object.assign(FST,JSON.parse(localStorage.getItem('facstat')||'{}'));}catch(e){}
 let FSV={star:[],wrong:[]};try{Object.assign(FSV,JSON.parse(localStorage.getItem('facsv')||'{}'));}catch(e){}
@@ -699,17 +708,28 @@ function fsave(){try{localStorage.setItem('facset',JSON.stringify(FS));localStor
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 let FQ=null;
+let FDP=null;
+function needFD(m){return (m||FS.mode)!=='finq';}
+function loadFD(){
+  if(FD) return Promise.resolve(FD);
+  if(FDP) return FDP;
+  $('facin').innerHTML='<p class="lead" style="padding:20px 0">문제공장 준비 중… (주차 페이지 불러오는 중)</p>';
+  FDP=Promise.all(WK.filter(w=>!w.mid).map(w=>getPage(w.w))).then(()=>facData());
+  return FDP;
+}
 function openFac(){
   curWeek='fac';navWeeks();show('fac');try{localStorage.setItem('hubweek','fac')}catch(e){}
-  if(FD){ if(!FQ) facNew(); else facRender(); return; }
-  $('facin').innerHTML='<p class="lead" style="padding:20px 0">문제공장 준비 중… (주차 페이지 불러오는 중)</p>';
-  Promise.all(WK.filter(w=>!w.mid).map(w=>getPage(w.w))).then(()=>{facData(); if(!FQ) facNew(); else facRender();}).catch(()=>{$('facin').innerHTML='<p class="lead" style="padding:20px 0">불러오지 못했어요. 새로고침해 주세요.</p>';});
+  if(FD||!needFD()){ if(!FQ||(needFD()&&!FD)) facNew(); else facRender(); return; }
+  loadFD().then(()=>{ if(!FQ) facNew(); else facRender(); })
+    .catch(()=>{FDP=null;$('facin').innerHTML='<p class="lead" style="padding:20px 0">불러오지 못했어요. 새로고침해 주세요.</p>';});
 }
 
 function wkOK(w){return !FS.weeks.length||FS.weeks.includes(w);}
-function qkey(q){if(!q)return '';if(q.type==='blank')return 'b|'+q.rt.w+'|'+q.rt.d+'|'+q.rt.cards[0].ci;if(q.type==='rxstep')return 'rxstep|'+q.r.id+'|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;if(q.type==='arrow')return 'a|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;return q.type+'|'+q.r.id;}
+function qkey(q){if(!q)return '';if(q.type==='finq')return 'fin|'+q.x.id;if(q.type==='blank')return 'b|'+q.rt.w+'|'+q.rt.d+'|'+q.rt.cards[0].ci;if(q.type==='rxstep')return 'rxstep|'+q.r.id+'|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;if(q.type==='arrow')return 'a|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;return q.type+'|'+q.r.id;}
 function fromKey(k){
   const a=k.split('|');
+  if(a[0]==='fin') return finFrom(a[1]);
+  if(!FD) return null;
   if(a[0]==='b'){const rt=FD.find(r=>r.w===+a[1]&&r.d===a[2]&&String(r.cards[0].ci)===a[3]);if(!rt)return null;const bl=blankables(rt);if(!bl.length)return null;const n=FS.n==='all'?bl.length:Math.min(+FS.n,bl.length);const pick=shuf(bl).slice(0,n).sort((x,y)=>x.j-y.j||(x.t==='r'?-1:1));pick.forEach((p,i)=>{p.no=i+1;p.done=false;p.ok=null;});return {type:'blank',rt,bl:pick,cur:null};}
   if(a[0]==='a'){const rt=FD.find(x=>x.w===+a[1]&&x.d===a[2]&&x.cards.some(c=>String(c.ci)===a[3]));return rt?arrowFrom(rt,a[3]):null;}
   const r=RX.find(x=>x.id===a[1]);if(!r)return null;const others=shuf(RXK().filter(x=>x.id!==r.id)).slice(0,3);
@@ -717,7 +737,8 @@ function fromKey(k){
   return {type:a[0],r,opts:shuf([r].concat(others)),ans:null};
 }
 function fkeyLabel(k){
-  const a=k.split('|');const tn={a:'화살표 이름 붙이기',b:'빈칸 채우기',rxfn:'반응 이름 → 기능',rxname:'기능 → 반응 이름',rxstep:'이 단계는 무슨 반응?'}[a[0]]||a[0];
+  const a=k.split('|');const tn={a:'화살표 이름 붙이기',b:'빈칸 채우기',rxfn:'반응 이름 → 기능',rxname:'기능 → 반응 이름',rxstep:'이 단계는 무슨 반응?',fin:'최종 구조 → 약물 이름'}[a[0]]||a[0];
+  if(a[0]==='fin'){const x=FIN.find(y=>y.id===a[1]);const ch=(DCH[a[1]]||[]).map(c=>c+'장').join('·');return {t:tn,m:x?`${esc(x.n)} <small style="display:inline">${esc(x.k)}</small>`:a[1],s:x?WL(x.w)+(ch?' · '+ch:''):''};}
   if(a[0]==='a'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]);const c=rt&&rt.cards.find(x=>String(x.ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${WL(a[1])}${c?' · '+c.b+'단계 · '+esc(c.lab):''}`};}
   if(a[0]==='b'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]&&String(r.cards[0].ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${WL(a[1])}${rt&&rt.title?' · '+rt.title:''}`};}
   const r=RX.find(x=>x.id===a[1]);let s=r?(KEYNO[r.id]?'교재 KEY '+KEYNO[r.id]:r.tag):'';
@@ -727,14 +748,17 @@ function fkeyLabel(k){
 function fSaved(){return [...new Set(FSV.star.concat(FSV.wrong))];}
 function facNew(){
   if(FS.rev){
+    if(!FD&&fSaved().some(k=>!k.startsWith('fin|'))){ loadFD().then(()=>facNew()).catch(()=>{}); return; }
     const ks=fSaved().filter(k=>fromKey(k)); const prev=qkey(FQ);
     if(!ks.length){FS.rev=false;fsave();FQ=null;facRender();$('fbody').innerHTML='<div class="fres">별표 친 문제나 틀린 문제가 아직 없어요. 문제 오른쪽 위 ☆을 누르거나, 틀리면 여기에 자동으로 모여요.</div>';return;}
     const pool=ks.length>1?ks.filter(k=>k!==prev):ks; FQ=fromKey(rnd(pool)); FQ.rev=true; facRender(); return;
   }
-  const mode=FS.mode==='mix'?rnd(['blank','blank','arrow','arrow','rxfn','rxname','rxstep']):FS.mode;
+  if(needFD()&&!FD){ loadFD().then(()=>facNew()).catch(()=>{}); return; }
+  const mode=FS.mode==='mix'?rnd(['blank','blank','arrow','arrow','rxfn','rxname','rxstep','finq']):FS.mode;
   FQ=null;
-  if(mode==='blank') FQ=mkBlank(); else if(mode==='arrow') FQ=mkArrow(); else if(mode==='rxstep') FQ=mkStep(); else FQ=mkRxq(mode);
-  if(!FQ) FQ=mkBlank();
+  if(mode==='finq') FQ=mkFin();
+  else if(mode==='blank') FQ=mkBlank(); else if(mode==='arrow') FQ=mkArrow(); else if(mode==='rxstep') FQ=mkStep(); else FQ=mkRxq(mode);
+  if(!FQ) FQ=(FS.mode==='finq')?null:(FD?mkBlank():null);
   facRender();
 }
 function blankables(rt){
@@ -756,6 +780,57 @@ function mkBlank(){
   const pick=shuf(bl).slice(0,n).sort((a,b)=>a.j-b.j||('lrs'.indexOf(a.t)-'lrs'.indexOf(b.t)));
   pick.forEach((p,k)=>{p.no=k+1;p.done=false;p.ok=null;});
   return {type:'blank',rt,bl:pick,cur:null,showNotes:false};
+}
+function finPool(){
+  return FIN.filter(x=>(!FS.fweeks.length||FS.fweeks.includes(x.w))&&(!FS.fchap.length||(DCH[x.id]||[]).some(c=>FS.fchap.includes(c))));
+}
+function finFrom(id){
+  const x=FIN.find(y=>y.id===id); if(!x) return null;
+  const ch=DCH[id]||[];
+  const near=FIN.filter(y=>y.id!==id&&(ch.length?(DCH[y.id]||[]).some(c=>ch.includes(c)):y.w===x.w));
+  const far=FIN.filter(y=>y.id!==id&&near.indexOf(y)<0);
+  const wrong=shuf(near).slice(0,3).concat(shuf(far)).slice(0,3);
+  return {type:'finq',x,opts:shuf(wrong.concat([x])),ans:null};
+}
+function mkFin(){
+  const pool=finPool(); if(!pool.length) return null;
+  let x=rnd(pool); if(pool.length>1&&FQ&&FQ.type==='finq'&&FQ.x.id===x.id) x=rnd(pool.filter(y=>y.id!==FQ.x.id));
+  return finFrom(x.id);
+}
+function bodyFin(b,q){
+  const x=q.x, self=FS.how==='self';
+  const ch=(DCH[x.id]||[]).map(c=>c+'장').join('·');
+  const rev=()=>`<div class="fres"><b>${esc(x.n)}</b> <span style="color:var(--sub)">${esc(x.k)}</span><div style="margin-top:4px;color:var(--sub);font-size:12.5px">${WL(x.w)}${ch?' · '+ch:''}</div></div>`;
+  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}최종 구조 → 약물 이름 <small style="font-weight:400;color:var(--sub)">${self?'이름을 떠올린 다음 확인하세요':'구조를 보고 약물 이름을 고르세요'}</small></div>${fstarHtml(q)}</div>
+  <div class="finq"><img src="${esc(finSrc(x.id,true))}" alt="약물 최종 구조" loading="lazy" decoding="async"></div>`;
+  if(self){
+    h+=`<div class="fpick" style="margin-top:12px"><div class="ph">약물 이름 (영문 또는 한글)</div><input id="fsa" class="fsa" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: Atorvastatin / 아토르바스타틴"><div class="self" style="margin-top:8px"><button class="fbtn" id="fchk">정답 확인</button></div></div>`;
+  }else{
+    h+=`<div class="fopts" style="margin-top:12px">${q.opts.map((o,k)=>`<button class="fopt" data-k="${k}"><span class="k">${k+1}</span><span>${esc(o.n)} <small style="color:var(--sub)">${esc(o.k)}</small></span></button>`).join('')}</div>`;
+  }
+  h+=`<div id="fafter"></div><div class="fnav"><button class="fbtn o" id="fnext">다음 문제</button><button class="fbtn g" id="fopen">이 약물 페이지</button></div>`;
+  b.innerHTML=h; $('fnext').onclick=facNew; bindFStar(q); $('fopen').onclick=()=>go(x.w,x.id,-1);
+  if(self){
+    const grade=()=>{
+      if(q.ans!==null) return; const v=$('fsa').value.trim(); if(!v) return;
+      const ok=finAccept(x,v); q.ans=v; mark(ok); $('fsa').disabled=true; $('fchk').remove();
+      $('fafter').innerHTML=`<div class="fres" style="border-left-color:${ok?'#2f7d4f':'#b8433a'}"><b>${ok?'정답':'오답'}</b> — 내 답: ${esc(v)}<div class="self" style="margin-top:6px"><button class="fbtn g" id="fflip">${ok?'틀린 걸로 바꾸기':'맞은 걸로 바꾸기'}</button></div></div>`+rev();
+      $('fflip').onclick=e=>{regrade(ok);e.target.remove();};
+    };
+    $('fchk').onclick=grade;
+    $('fsa').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();q.ans===null?grade():facNew();}});
+    setTimeout(()=>{try{$('fsa').focus();}catch(e){}},0);
+    return;
+  }
+  b.querySelectorAll('.fopt').forEach(btn=>btn.onclick=()=>{if(q.ans!==null)return;const o=q.opts[+btn.dataset.k];q.ans=o;const ok=o.id===x.id;mark(ok);
+    b.querySelectorAll('.fopt').forEach((bb,k)=>{bb.disabled=true;if(q.opts[k].id===x.id)bb.classList.add('ok');});if(!ok)btn.classList.add('bad');
+    $('fafter').innerHTML=rev();});
+}
+function finAccept(x,v){
+  const n=t=>String(t||'').toLowerCase().replace(/[^a-z0-9가-힣]/g,'');
+  const got=n(v); if(!got) return false;
+  const cand=[x.n,x.k].concat(String(x.n).split(/\s+/));
+  return cand.map(n).filter(Boolean).some(c=>c===got||(got.length>=5&&(c.startsWith(got)||got.startsWith(c))));
 }
 function mkArrow(){
   const c=[];FD.forEach(rt=>{if(!wkOK(rt.w))return;rt.cards.forEach((x,j)=>{if(!x.lab)return;let p=j-1;while(p>=0&&rt.cards[p].k==='side')p--;c.push({rt,j,prev:p>=0?rt.cards[p]:null});});});
@@ -834,17 +909,21 @@ function mkStep(){
 function chips(key,vals){return vals.map(([v,l])=>`<button class="fchip${(Array.isArray(FS[key])?(v===''?!FS[key].length:FS[key].includes(v)):String(FS[key])===String(v))?' on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');}
 function facRender(){
   const el=$('facin');
-  let h=`<div class="fhead"><h2>문제공장</h2><p>시험처럼 전체 반응 단계를 주고 중간체·시약·반응명 칸을 비워요. ‘화살표 이름 붙이기’는 반응물 → 시약 → 생성물을 보고 그 화살표를 한 단어(SN2, Debenzylation…)로 부르는 연습이에요. 빈칸을 누르고 답을 고르세요. 기말 범위(9주차~) 반응 단계와, 기말에 쓰인 named reaction ${RXK().length}개(교재 KEY 포함)에서만 나와요. 중간 1–8주차 문제는 중간 사이트의 문제공장에서 풀 수 있어요. 적린 환원 같은 이름 없는 반응은 빠져요.</p></div>
-  <div class="fbar"><div class="frow"><span class="fl">유형</span>${chips('mode',[['blank','빈칸 채우기'],['arrow','화살표 이름 붙이기'],['rxfn','반응 이름 → 영문 특징'],['rxname','영문 특징 → 반응 이름'],['rxstep','이 단계는 무슨 반응?'],['mix','섞어서']])}</div></div>
+  let h=`<div class="fhead"><h2>문제공장</h2><p>시험처럼 전체 반응 단계를 주고 중간체·시약·반응명 칸을 비워요. ‘화살표 이름 붙이기’는 반응물 → 시약 → 생성물을 보고 그 화살표를 한 단어(SN2, Debenzylation…)로 부르는 연습이에요. 빈칸을 누르고 답을 고르세요. 기말 범위(9주차~) 반응 단계와, 기말에 쓰인 named reaction ${RXK().length}개(교재 KEY 포함)에서만 나와요. 중간 1–8주차 문제는 중간 사이트의 문제공장에서 풀 수 있어요. 적린 환원 같은 이름 없는 반응은 빠져요. <b>‘최종 구조 → 약물 이름’</b>은 교재 최종구조 ${FIN.length}종 전부(중간 1–8주차 포함)에서 나오고, 주차와 단원(장)으로 범위를 좁힐 수 있어요.</p></div>
+  <div class="fbar"><div class="frow"><span class="fl">유형</span>${chips('mode',[['blank','빈칸 채우기'],['arrow','화살표 이름 붙이기'],['rxfn','반응 이름 → 영문 특징'],['rxname','영문 특징 → 반응 이름'],['rxstep','이 단계는 무슨 반응?'],['finq','최종 구조 → 약물 이름'],['mix','섞어서']])}</div></div>
+  ${FS.mode==='finq'?`
+  <div class="fbar"><div class="frow"><span class="fl">주차</span><button class="fchip${FS.fweeks.length?'':' on'}" data-k="fweeks" data-v="">전체</button>${WK.map(w=>`<button class="fchip${FS.fweeks.includes(w.w)?' on':''}" data-k="fweeks" data-v="${w.w}">${WS(w.w)}${w.mid?'<small style="opacity:.7">중간</small>':''}</button>`).join('')}</div></div>
+  <div class="fbar"><div class="frow"><span class="fl">단원</span><button class="fchip${FS.fchap.length?'':' on'}" data-k="fchap" data-v="">전체</button>${CHS.map(c=>`<button class="fchip${FS.fchap.includes(c)?' on':''}" data-k="fchap" data-v="${c}">${c}장</button>`).join('')}</div><div class="frow"><span class="fnote">1–12장은 교재에 단원 표시가 없어요 — 그 범위는 주차로 고르세요</span></div></div>
+  <div class="fbar"><div class="frow"><span class="fl">대상</span><span class="fnote" style="color:var(--acc);font-weight:700">${finPool().length}종</span>${chips('how',[['mc','객관식'],['self','주관식 · 직접 쓰기']])}</div></div>`:`
   <div class="fbar"><div class="frow"><span class="fl">주차</span><button class="fchip${FS.weeks.length?'':' on'}" data-k="weeks" data-v="">전체</button>${WK.filter(w=>!w.mid).map(w=>`<button class="fchip${FS.weeks.includes(w.w)?' on':''}" data-k="weeks" data-v="${w.w}">${WL(w.w)}</button>`).join('')}</div></div>
-  <div class="fbar"><div class="frow"><span class="fl">빈칸</span>${chips('n',[['2','2개'],['3','3개'],['5','5개'],['all','전부']])}</div><div class="frow">${chips('target',[['mix','구조+시약+반응명'],['struct','중간체 구조만'],['reag','시약만'],['lab','반응명만']])}</div><div class="frow">${chips('how',[['mc','객관식'],['self','주관식 · 떠올리고 확인']])}</div></div>
+  <div class="fbar"><div class="frow"><span class="fl">빈칸</span>${chips('n',[['2','2개'],['3','3개'],['5','5개'],['all','전부']])}</div><div class="frow">${chips('target',[['mix','구조+시약+반응명'],['struct','중간체 구조만'],['reag','시약만'],['lab','반응명만']])}</div><div class="frow">${chips('how',[['mc','객관식'],['self','주관식 · 떠올리고 확인']])}</div></div>`}
   <div class="fscore"><span>맞힌 칸 <b>${FST.ok}</b> / ${FST.tot}</span><span>정답률 <b>${FST.tot?Math.round(FST.ok/FST.tot*100):0}%</b></span><span>연속 <b>${FST.streak}</b></span><button class="fchip" id="fzero">기록 초기화</button></div>
   <div class="fscore"><span>★ 별표 <b>${FSV.star.length}</b></span><span>✕ 오답 <b>${FSV.wrong.length}</b></span><button class="fchip rev${FS.rev?' on':''}" id="frev">${FS.rev?'★·오답 모아풀기 중 (끄기)':'★ 별표 + 오답만 모아풀기'}</button><button class="fchip" id="flistb">${FLIST?'목록 닫기':'★·오답 목록 보기'}</button></div>
   <div id="flist"></div>
   <div class="fcard" id="fbody"></div>`;
   el.innerHTML=h;
   el.querySelectorAll('.fchip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;
-    if(k==='weeks'){if(v==='')FS.weeks=[];else{const n=+v;FS.weeks=FS.weeks.includes(n)?FS.weeks.filter(x=>x!==n):FS.weeks.concat(n);}}
+    if(k==='weeks'||k==='fweeks'||k==='fchap'){if(v==='')FS[k]=[];else{const n=+v;FS[k]=FS[k].includes(n)?FS[k].filter(x=>x!==n):FS[k].concat(n);}}
     else FS[k]=v; fsave(); facNew();});
   $('fzero').onclick=()=>{FST={ok:0,tot:0,streak:0};fsave();facRender();};
   $('frev').onclick=()=>{FS.rev=!FS.rev;fsave();facNew();};
@@ -875,6 +954,7 @@ function mark(ok){FST.tot++;if(ok){FST.ok++;FST.streak++;}else FST.streak=0;fsav
 function facBody(){
   const b=$('fbody'); const q=FQ;
   if(!q){b.innerHTML='<div class="fres">조건에 맞는 문제가 없어요. 주차나 유형을 바꿔 보세요.</div>';return;}
+  if(q.type==='finq') return bodyFin(b,q);
   if(q.type==='blank') return bodyBlank(b,q);
   if(q.type==='arrow') return bodyArrow(b,q);
   if(q.type==='rxstep') return bodyStep(b,q);
