@@ -369,6 +369,9 @@ $('wgrid').addEventListener('click',e=>{const c=e.target.closest('.dchip');if(c)
 // ---------- 약물별 교재 단원(장)
 const DCH={"acv":[28],"adv":[28],"ambro":[16],"amio":[18],"amlo":[19],"ana":[29],"apap":[22],"ari":[13],"ator":[20],"aze":[23],"ben":[22],"bena":[19],"cam":[25],"cef":[25],"cel":[22],"cet":[23],"cilo":[20],"cim":[23],"cip":[25],"clop":[20],"cpa":[29],"dib":[14],"diclo":[22],"dilt":[18],"dmp":[30],"doxa":[18],"enal":[19],"epr":[30],"ezet":[20],"feno":[16],"fex":[23],"flu":[26],"formo":[16],"fua":[29],"furo":[17],"gem":[29],"glim":[21],"hcq":[24],"hctz":[17],"ibu":[22],"ima":[29],"indo":[22],"ino":[27],"ket":[26],"lid":[14],"lmv":[28],"lor":[23],"lpr":[30],"lvt":[31],"mef":[24],"met":[24],"milr":[18],"monte":[16],"mtx":[29],"nife":[18],"ofl":[25],"ome":[23],"ond":[13],"orl":[31],"osl":[28],"par":[13],"pir":[22],"pra":[23],"pzn":[27],"que":[13],"rami":[19],"repa":[21],"rosi":[21],"rosu":[20],"ser":[13],"sil":[15],"simv":[20],"suli":[22],"sum":[13],"tam":[29],"tio":[16],"tlt":[30],"vals":[19],"var":[15],"vera":[18]};
 const CHS=[...new Set(Object.values(DCH).flat())].sort((x,y)=>x-y);
+// 기말(9~15주차)에 실제로 나오는 단원과, 그 단원의 약물 수
+const FINDR=WK.filter(w=>!w.mid).flatMap(w=>w.drugs.map(d=>d[0]));
+const CHF=[...new Set(FINDR.flatMap(d=>DCH[d]||[]))].sort((x,y)=>x-y);
 // 이름이 그림 안에 인쇄된 약물은 이름을 지운 사본(finq/)을 쓴다
 const FINQX=new Set(["alfentanil", "bac", "bip", "cdopa", "cpz", "etomidate", "fentanyl", "ketamine", "ldopa", "methylphenidate", "modafinil", "monte", "orl", "osl", "phenobarbital", "rop", "sel", "tio", "triazolam", "var", "vpa"]);
 const finSrc=(id,hide)=>((hide&&FINQX.has(id))?'finq/':'fin/')+id+'.webp';
@@ -720,8 +723,8 @@ function facData(){
   });
   return FD;
 }
-const FS={mode:'blank',weeks:[9,10,11,12,13,14,15],n:3,target:'mix',how:'mc',fweeks:[],fchap:[]};
-try{if(!Array.isArray(FS.fweeks))FS.fweeks=[];if(!Array.isArray(FS.fchap))FS.fchap=[];}catch(e){}
+const FS={mode:'blank',chaps:[],n:3,target:'mix',how:'mc',fweeks:[],fchap:[]};
+try{if(!Array.isArray(FS.fweeks))FS.fweeks=[];if(!Array.isArray(FS.fchap))FS.fchap=[];if(!Array.isArray(FS.chaps))FS.chaps=[];}catch(e){}
 try{Object.assign(FS,JSON.parse(localStorage.getItem('facset')||'{}'));}catch(e){}
 let FST={ok:0,tot:0,streak:0};try{Object.assign(FST,JSON.parse(localStorage.getItem('facstat')||'{}'));}catch(e){}
 let FSV={star:[],wrong:[]};try{Object.assign(FSV,JSON.parse(localStorage.getItem('facsv')||'{}'));}catch(e){}
@@ -746,7 +749,10 @@ function openFac(){
     .catch(()=>{FDP=null;$('facin').innerHTML='<p class="lead" style="padding:20px 0">불러오지 못했어요. 새로고침해 주세요.</p>';});
 }
 
-function wkOK(w){return !FS.weeks.length||FS.weeks.includes(w);}
+// 문제공장 범위는 주차가 아니라 교재 단원(장)으로 거른다
+function chOK(d){if(!FS.chaps.length)return true;const c=DCH[d]||[];return c.some(x=>FS.chaps.includes(x));}
+function chLab(d){const c=DCH[d]||[];return c.length?c.map(x=>x+"장").join("·"):"";}
+function facPool(){return FINDR.filter(chOK);}
 function qkey(q){if(!q)return '';if(q.type==='finq')return 'fin|'+q.x.id;if(q.type==='blank')return 'b|'+q.rt.w+'|'+q.rt.d+'|'+q.rt.cards[0].ci;if(q.type==='rxstep')return 'rxstep|'+q.r.id+'|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;if(q.type==='arrow')return 'a|'+q.rt.w+'|'+q.rt.d+'|'+q.c.ci;return q.type+'|'+q.r.id;}
 function fromKey(k){
   const a=k.split('|');
@@ -761,10 +767,10 @@ function fromKey(k){
 function fkeyLabel(k){
   const a=k.split('|');const tn={a:'화살표 이름 붙이기',b:'빈칸 채우기',rxfn:'반응 이름 → 기능',rxname:'기능 → 반응 이름',rxstep:'이 단계는 무슨 반응?',fin:'최종 구조 → 약물 이름'}[a[0]]||a[0];
   if(a[0]==='fin'){const x=FIN.find(y=>y.id===a[1]);const ch=(DCH[a[1]]||[]).map(c=>c+'장').join('·');return {t:tn,m:x?`${esc(x.n)} <small style="display:inline">${esc(x.k)}</small>`:a[1],s:x?WL(x.w)+(ch?' · '+ch:''):''};}
-  if(a[0]==='a'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]);const c=rt&&rt.cards.find(x=>String(x.ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${WL(a[1])}${c?' · '+c.b+'단계 · '+esc(c.lab):''}`};}
-  if(a[0]==='b'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]&&String(r.cards[0].ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${WL(a[1])}${rt&&rt.title?' · '+rt.title:''}`};}
+  if(a[0]==='a'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]);const c=rt&&rt.cards.find(x=>String(x.ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${chLab(a[2])||WL(a[1])}${c?' · '+c.b+'단계 · '+esc(c.lab):''}`};}
+  if(a[0]==='b'){const rt=FD&&FD.find(r=>r.w===+a[1]&&r.d===a[2]&&String(r.cards[0].ci)===a[3]);return {t:tn,m:rt?`${rt.name} <small style="display:inline">${rt.kr}</small>`:a[2],s:`${chLab(a[2])||WL(a[1])}${rt&&rt.title?' · '+rt.title:''}`};}
   const r=RX.find(x=>x.id===a[1]);let s=r?(KEYNO[r.id]?'교재 KEY '+KEYNO[r.id]:r.tag):'';
-  if(a[0]==='rxstep'){const rt=FD&&FD.find(x=>x.w===+a[2]&&x.d===a[3]);s=`${WL(a[2])} ${rt?rt.name:a[3]} 단계 · `+s;}
+  if(a[0]==='rxstep'){const rt=FD&&FD.find(x=>x.w===+a[2]&&x.d===a[3]);s=`${chLab(a[3])||WL(a[2])} ${rt?rt.name:a[3]} 단계 · `+s;}
   return {t:tn,m:r?`${esc(r.name)} <small style="display:inline">${esc(r.ko)}</small>`:a[1],s};
 }
 function fSaved(){return [...new Set(FSV.star.concat(FSV.wrong))];}
@@ -778,7 +784,7 @@ function facNew(){
   if(needFD()&&!FD){ loadFD().then(()=>facNew()).catch(()=>{}); return; }
   const mode=FS.mode==='mix'?rnd(['blank','blank','arrow','arrow','rxfn','rxname','rxstep','finq']):FS.mode;
   FQ=null;
-  if(mode==='finq') FQ=mkFin();
+  if(mode==='finq') FQ=mkFin(FS.mode==='mix');
   else if(mode==='blank') FQ=mkBlank(); else if(mode==='arrow') FQ=mkArrow(); else if(mode==='rxstep') FQ=mkStep(); else FQ=mkRxq(mode);
   if(!FQ) FQ=(FS.mode==='finq')?null:(FD?mkBlank():null);
   facRender();
@@ -795,7 +801,7 @@ function blankables(rt){
   return out;
 }
 function mkBlank(){
-  const pool=FD.filter(r=>wkOK(r.w)&&blankables(r).length>=1);
+  const pool=FD.filter(r=>chOK(r.d)&&blankables(r).length>=1);
   if(!pool.length) return null;
   const rt=rnd(pool); const bl=blankables(rt);
   const n=FS.n==='all'?bl.length:Math.min(+FS.n,bl.length);
@@ -803,7 +809,9 @@ function mkBlank(){
   pick.forEach((p,k)=>{p.no=k+1;p.done=false;p.ok=null;});
   return {type:'blank',rt,bl:pick,cur:null,showNotes:false};
 }
-function finPool(){
+function finPool(mix){
+  // 섞어서로 나올 때는 문제공장의 단원 선택(기말 범위)을 그대로 따른다
+  if(mix) return FIN.filter(x=>FINDR.includes(x.id)&&chOK(x.id));
   return FIN.filter(x=>(!FS.fweeks.length||FS.fweeks.includes(x.w))&&(!FS.fchap.length||(DCH[x.id]||[]).some(c=>FS.fchap.includes(c))));
 }
 function finFrom(id){
@@ -814,8 +822,8 @@ function finFrom(id){
   const wrong=shuf(near).slice(0,3).concat(shuf(far)).slice(0,3);
   return {type:'finq',x,opts:shuf(wrong.concat([x])),ans:null};
 }
-function mkFin(){
-  const pool=finPool(); if(!pool.length) return null;
+function mkFin(mix){
+  const pool=finPool(mix); if(!pool.length) return null;
   let x=rnd(pool); if(pool.length>1&&FQ&&FQ.type==='finq'&&FQ.x.id===x.id) x=rnd(pool.filter(y=>y.id!==FQ.x.id));
   return finFrom(x.id);
 }
@@ -855,7 +863,7 @@ function finAccept(x,v){
   return cand.map(n).filter(Boolean).some(c=>c===got||(got.length>=5&&(c.startsWith(got)||got.startsWith(c))));
 }
 function mkArrow(){
-  const c=[];FD.forEach(rt=>{if(!wkOK(rt.w))return;rt.cards.forEach((x,j)=>{if(!x.lab)return;let p=j-1;while(p>=0&&rt.cards[p].k==='side')p--;c.push({rt,j,prev:p>=0?rt.cards[p]:null});});});
+  const c=[];FD.forEach(rt=>{if(!chOK(rt.d))return;rt.cards.forEach((x,j)=>{if(!x.lab)return;let p=j-1;while(p>=0&&rt.cards[p].k==='side')p--;c.push({rt,j,prev:p>=0?rt.cards[p]:null});});});
   if(!c.length) return null; const q=rnd(c); const card=q.rt.cards[q.j];
   const all=[...new Set(FD.flatMap(r=>r.cards.map(x=>x.lab)).filter(Boolean))].filter(x=>x!==card.lab);
   return {type:'arrow',rt:q.rt,c:card,prev:q.prev,opts:shuf([card.lab].concat(shuf(all).slice(0,3))),ans:null,shown:false};
@@ -865,7 +873,7 @@ function arrowFrom(rt,ci){const j=rt.cards.findIndex(c=>String(c.ci)===String(ci
   return {type:'arrow',rt,c:card,prev:p>=0?rt.cards[p]:null,opts:shuf([card.lab].concat(shuf(all).slice(0,3))),ans:null};}
 function bodyArrow(b,q){
   const c=q.c,p=q.prev,self=FS.how==='self';
-  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}화살표 이름 붙이기 · ${WL(q.rt.w)} ${esc(q.rt.name)} · ${esc(c.b)}단계</div>${fstarHtml(q)}</div><div class="stepq">${p&&p.svg?`<div class="st">${p.svg}</div>`:''}<div class="ar">${c.r||'(시약 없음)'}<div>→</div><div style="font-size:15px;font-weight:700;color:#b7791f">?</div></div><div class="st">${c.svg}</div></div>`;
+  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}화살표 이름 붙이기 · ${chLab(q.rt.d)||WL(q.rt.w)} ${esc(q.rt.name)} · ${esc(c.b)}단계</div>${fstarHtml(q)}</div><div class="stepq">${p&&p.svg?`<div class="st">${p.svg}</div>`:''}<div class="ar">${c.r||'(시약 없음)'}<div>→</div><div style="font-size:15px;font-weight:700;color:#b7791f">?</div></div><div class="st">${c.svg}</div></div>`;
   if(self){h+=`<div class="fpick"><div class="ph">이 화살표를 한 단어(반응명)로 떠올린 다음 확인하세요.</div><button class="fbtn" id="fshow">정답 보기</button><div id="fself"></div></div>`;}
   else h+=`<div class="fopts" style="margin-top:12px">${q.opts.map((o,k)=>`<button class="fopt" data-k="${k}"><span class="k">${k+1}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
   h+=`<div id="fafter"></div><div class="fnav"><button class="fbtn o" id="fnext">다음 문제</button><button class="fbtn g" id="fopen">원래 카드 페이지</button></div>`;
@@ -886,7 +894,7 @@ function distract(rt,b){
   }
   if(b.t==='s'){
     const same=rt.cards.filter((x,j)=>j!==b.j&&x.svg&&x.svg!==c.svg&&x.k!=='side').map(x=>x.svg);
-    const other=shuf(FD.filter(r=>r!==rt&&wkOK(r.w))).flatMap(r=>r.cards.filter(x=>x.k!=='start'&&x.svg).map(x=>x.svg)).slice(0,40);
+    const other=shuf(FD.filter(r=>r!==rt&&chOK(r.d))).flatMap(r=>r.cards.filter(x=>x.k!=='start'&&x.svg).map(x=>x.svg)).slice(0,40);
     const pool=[...new Set(shuf(same).slice(0,2).concat(shuf(other)))].filter(x=>x!==c.svg);
     return shuf([c.svg].concat(pool.slice(0,3)));
   }else{
@@ -904,7 +912,7 @@ const RXP=t=>t.replace(/<[^>]+>/g,'');
 function mkRxq(mode){
   let K=RXK(); if(mode==='rxname'||mode==='rxfn') K=K.filter(r=>RXEN[r.id]);
   if(!K.length) return null;
-  const pool=K.filter(r=>!FS.weeks.length||r.links.some(l=>wkOK(l.w)));
+  const pool=K.filter(r=>!FS.chaps.length||r.links.some(l=>chOK(l.d)));
   const r=rnd(pool.length?pool:K); const others=shuf(K.filter(x=>x.id!==r.id)).slice(0,3);
   return {type:mode,r,opts:shuf([r].concat(others)),ans:null};
 }
@@ -923,7 +931,7 @@ function rxAccept(r,typed){
 }
 function mkStep(){
   facData();
-  const cands=[];RXK().forEach(r=>r.links.forEach(l=>{if(!wkOK(l.w))return;const rt=FD.find(x=>x.w===l.w&&x.d===l.d&&x.cards.some(c=>c.ci===l.i));if(!rt)return;const j=rt.cards.findIndex(c=>c.ci===l.i);const c=rt.cards[j];if(!c||!c.svg||!c.rt)return;let p=j-1;while(p>=0&&(rt.cards[p].k==='side'))p--;cands.push({r,rt,c,prev:p>=0?rt.cards[p]:null});}));
+  const cands=[];RXK().forEach(r=>r.links.forEach(l=>{if(!chOK(l.d))return;const rt=FD.find(x=>x.w===l.w&&x.d===l.d&&x.cards.some(c=>c.ci===l.i));if(!rt)return;const j=rt.cards.findIndex(c=>c.ci===l.i);const c=rt.cards[j];if(!c||!c.svg||!c.rt)return;let p=j-1;while(p>=0&&(rt.cards[p].k==='side'))p--;cands.push({r,rt,c,prev:p>=0?rt.cards[p]:null});}));
   if(!cands.length) return null;
   const q=rnd(cands); const others=shuf(RXK().filter(x=>x.id!==q.r.id)).slice(0,3);
   return {type:'rxstep',r:q.r,rt:q.rt,c:q.c,prev:q.prev,opts:shuf([q.r].concat(others)),ans:null};
@@ -937,7 +945,7 @@ function facRender(){
   <div class="fbar"><div class="frow"><span class="fl">주차</span><button class="fchip${FS.fweeks.length?'':' on'}" data-k="fweeks" data-v="">전체</button>${WK.map(w=>`<button class="fchip${FS.fweeks.includes(w.w)?' on':''}" data-k="fweeks" data-v="${w.w}">${WS(w.w)}${w.mid?'<small style="opacity:.7">중간</small>':''}</button>`).join('')}</div></div>
   <div class="fbar"><div class="frow"><span class="fl">단원</span><button class="fchip${FS.fchap.length?'':' on'}" data-k="fchap" data-v="">전체</button>${CHS.map(c=>`<button class="fchip${FS.fchap.includes(c)?' on':''}" data-k="fchap" data-v="${c}">${c}장</button>`).join('')}</div><div class="frow"><span class="fnote">1–12장은 교재에 단원 표시가 없어요 — 그 범위는 주차로 고르세요</span></div></div>
   <div class="fbar"><div class="frow"><span class="fl">대상</span><span class="fnote" style="color:var(--acc);font-weight:700">${finPool().length}종</span>${chips('how',[['mc','객관식'],['self','주관식 · 직접 쓰기']])}</div></div>`:`
-  <div class="fbar"><div class="frow"><span class="fl">주차</span><button class="fchip${FS.weeks.length?'':' on'}" data-k="weeks" data-v="">전체</button>${WK.filter(w=>!w.mid).map(w=>`<button class="fchip${FS.weeks.includes(w.w)?' on':''}" data-k="weeks" data-v="${w.w}">${WL(w.w)}</button>`).join('')}</div></div>
+  <div class="fbar"><div class="frow"><span class="fl">단원</span><button class="fchip${FS.chaps.length?'':' on'}" data-k="chaps" data-v="">전체</button>${CHF.map(c=>`<button class="fchip${FS.chaps.includes(c)?' on':''}" data-k="chaps" data-v="${c}">${c}장</button>`).join('')}</div><div class="frow"><span class="fnote">교재 단원(장)으로 고릅니다 · 지금 범위 <b style="color:var(--acc)">${facPool().length}종</b>${FS.chaps.length?'':' (17–31장 전체)'}</span></div></div>
   <div class="fbar"><div class="frow"><span class="fl">빈칸</span>${chips('n',[['2','2개'],['3','3개'],['5','5개'],['all','전부']])}</div><div class="frow">${chips('target',[['mix','구조+시약+반응명'],['struct','중간체 구조만'],['reag','시약만'],['lab','반응명만']])}</div><div class="frow">${chips('how',[['mc','객관식'],['self','주관식 · 떠올리고 확인']])}</div></div>`}
   <div class="fscore"><span>맞힌 칸 <b>${FST.ok}</b> / ${FST.tot}</span><span>정답률 <b>${FST.tot?Math.round(FST.ok/FST.tot*100):0}%</b></span><span>연속 <b>${FST.streak}</b></span><button class="fchip" id="fzero">기록 초기화</button></div>
   <div class="fscore"><span>★ 별표 <b>${FSV.star.length}</b></span><span>✕ 오답 <b>${FSV.wrong.length}</b></span><button class="fchip rev${FS.rev?' on':''}" id="frev">${FS.rev?'★·오답 모아풀기 중 (끄기)':'★ 별표 + 오답만 모아풀기'}</button><button class="fchip" id="flistb">${FLIST?'목록 닫기':'★·오답 목록 보기'}</button></div>
@@ -945,7 +953,7 @@ function facRender(){
   <div class="fcard" id="fbody"></div>`;
   el.innerHTML=h;
   el.querySelectorAll('.fchip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;
-    if(k==='weeks'||k==='fweeks'||k==='fchap'){if(v==='')FS[k]=[];else{const n=+v;FS[k]=FS[k].includes(n)?FS[k].filter(x=>x!==n):FS[k].concat(n);}}
+    if(k==='chaps'||k==='fweeks'||k==='fchap'){if(v==='')FS[k]=[];else{const n=+v;FS[k]=FS[k].includes(n)?FS[k].filter(x=>x!==n):FS[k].concat(n);}}
     else FS[k]=v; fsave(); facNew();});
   $('fzero').onclick=()=>{FST={ok:0,tot:0,streak:0};fsave();facRender();};
   $('frev').onclick=()=>{FS.rev=!FS.rev;fsave();facNew();};
@@ -985,7 +993,7 @@ function facBody(){
 function bodyBlank(b,q){
   const rt=q.rt; const bmap={}; q.bl.forEach(x=>bmap[x.j+x.t]=x);
   const allDone=q.bl.every(x=>x.done);
-  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}빈칸 채우기 · ${WL(rt.w)} · 빈칸 ${q.bl.length}개</div>${fstarHtml(q)}</div><p class="fdrug">${esc(rt.name)}<small>${esc(rt.kr)}</small></p>${rt.title?`<div class="frt">${esc(rt.title)}</div>`:'<div class="frt"></div>'}<div class="fgrid">`;
+  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}빈칸 채우기 · ${chLab(rt.d)||WL(rt.w)} · 빈칸 ${q.bl.length}개</div>${fstarHtml(q)}</div><p class="fdrug">${esc(rt.name)}<small>${esc(rt.kr)}</small></p>${rt.title?`<div class="frt">${esc(rt.title)}</div>`:'<div class="frt"></div>'}<div class="fgrid">`;
   rt.cards.forEach((c,j)=>{
     const bs=bmap[j+'s'], br=bmap[j+'r'], bl2=bmap[j+'l'];
     const lb=c.lab?(bl2&&!bl2.done?`<button class="blank r${q.cur===bl2?' cur':''}" data-b="${bl2.no}">(${bl2.no}) 반응명 ?</button>`:`<div class="alb${bl2?(bl2.ok?' got':' miss'):''}"><span>${esc(c.lab)}</span></div>`):'';
@@ -1056,7 +1064,7 @@ function after(r){return `<div class="fres"><b>${esc(r.name)}</b> · ${KEYNO[r.i
 function bindAfter(r){$('fmech').onclick=()=>openRx(r.id);}
 function bodyStep(b,q){
   const r=q.r,c=q.c,p=q.prev;
-  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}이 단계에 쓰인 반응은? · ${WL(q.rt.w)} ${esc(q.rt.name)}</div>${fstarHtml(q)}</div><div class="stepq">${p&&p.svg?`<div class="st">${p.svg}</div>`:''}<div class="ar">${c.r}<div>→</div></div><div class="st">${c.svg}</div></div>
+  let h=`<div class="fqt"><div class="fq">${q.rev?'★·오답 · ':''}이 단계에 쓰인 반응은? · ${chLab(q.rt.d)||WL(q.rt.w)} ${esc(q.rt.name)}</div>${fstarHtml(q)}</div><div class="stepq">${p&&p.svg?`<div class="st">${p.svg}</div>`:''}<div class="ar">${c.r}<div>→</div></div><div class="st">${c.svg}</div></div>
   <div class="fopts" style="margin-top:12px">${q.opts.map((o,k)=>`<button class="fopt" data-k="${k}"><span class="k">${k+1}</span><span>${esc(o.name)} <small style="color:var(--sub)">${esc(o.ko)}</small></span></button>`).join('')}</div><div id="fafter"></div>
   <div class="fnav"><button class="fbtn o" id="fnext">다음 문제</button></div>`;
   b.innerHTML=h;$('fnext').onclick=facNew;bindFStar(q);
