@@ -117,6 +117,19 @@ table.ov b{background:linear-gradient(transparent 58%,var(--hl) 58%)}
 .dot.a{background:var(--ok)}.dot.b{background:var(--warn)}.dot.c{background:var(--bad)}
 .empty{color:var(--sub);text-align:center;padding:26px 0}
 .tip{font-size:.8rem;color:var(--sub);background:var(--bg);border:1px dashed var(--line);border-radius:9px;padding:7px 10px;margin-bottom:10px}
+.dh{position:relative}
+.dh .nm{padding-right:92px}
+.stb{position:absolute;top:-2px;right:0;border:1.5px solid var(--line);background:var(--paper);color:var(--sub);padding:6px 12px;border-radius:9px;font-weight:700;font-size:.85rem;white-space:nowrap;cursor:pointer}
+.stb[aria-pressed=true]{border-color:#c08a12;background:#fff4d9;color:#8a5e00}
+#stonly[aria-pressed=true],#stshow[aria-pressed=true]{border-color:#c08a12;background:#fff4d9;color:#8a5e00}
+.stnote{font-size:.78rem;color:var(--sub)}
+.stlist{display:grid;gap:7px;margin:0 0 13px;padding:0;list-style:none}
+.stlist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.stlist li.empty{display:block;text-align:center;color:var(--sub);padding:18px 0}
+.stlist .n{font-weight:700}
+.stlist .k{font-size:.82rem;color:var(--sub)}
+.stlist .sp{flex:1}
+@media (max-width:640px){.dh .nm{padding-right:0}.stb{position:static;display:block;margin:0 0 8px}}
 </style></head><body><div class="wrap">
 <header class="top">
 <h1>기말 전합성 채우기 · 말암기표<small>17–31장 65종 · 시약과 중간체 칸을 비워 두고 직접 채웁니다. 구조는 교재 그림.</small></h1>
@@ -135,6 +148,12 @@ table.ov b{background:linear-gradient(transparent 58%,var(--hl) 58%)}
   <label class="lb"><input type="checkbox" id="hiden"> 단계 수 가리기</label>
   <span class="sp"></span><button class="btn" id="next">다음 문제</button>
  </div>
+ <div class="bar">
+  <button class="btn g s" id="stonly" aria-pressed="false">★ 별표만 풀기</button>
+  <button class="btn g s" id="stshow" aria-pressed="false">★ 목록 보기</button>
+  <span class="stnote" id="stcnt"></span>
+ </div>
+ <ul class="stlist" id="stlist" hidden></ul>
  <div class="tip">출발물질과 최종 생성물만 보고 가운데 시약·중간체를 채웁니다. 실제 시험처럼 단계 수를 모르고 풀려면 <b>단계 수 가리기</b>를 켜세요.</div>
  <div class="stat" id="stat"></div>
  <div id="qbox"></div>
@@ -163,8 +182,9 @@ const $=i=>document.getElementById(i);
 const WL=w=>{const x=WK.find(k=>k.w===w);return x?x.lab:w+'주차';};
 const RT=[];
 DG.forEach(d=>d.R.forEach((r,i)=>RT.push({uid:d.id+'#'+i,d,r,i})));
-let S={w:0,scope:'main',mode:'rand',blank:'both',hiden:false,rate:{},seen:{},cover:true};
+let S={w:0,scope:'main',mode:'rand',blank:'both',hiden:false,rate:{},seen:{},cover:true,star:{},sonly:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('f2set')||'{}'))}catch(e){}
+if(!S.star||typeof S.star!=='object')S.star={};
 function save(){try{localStorage.setItem('f2set',JSON.stringify(S))}catch(e){}}
 function mol(k,w,h,alt){if(!k)return '<div class="mol" aria-hidden="true"></div>';
  return '<div class="mol"><img src="img/'+k+'.webp" width="'+(w||0)+'" height="'+(h||0)+'" alt="'+(alt||'구조')+'" loading="lazy" decoding="async"></div>';}
@@ -172,7 +192,8 @@ const SUBM={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6
 function nz(s){s=(s||'').toLowerCase();let o='';for(const c of s){o+=(SUBM[c]||c)}
  return o.replace(/<[^>]*>/g,'').replace(/[\s,·.()\[\]\-'"`%°]/g,'');}
 const plain=h=>(h||'').replace(/<[^>]*>/g,'');
-function pool(scope){let L=RT.filter(x=>scope==='all'||!x.r.sub);if(S.w)L=L.filter(x=>x.d.w===S.w);return L;}
+function pool(scope,starOnly){let L=RT.filter(x=>scope==='all'||!x.r.sub);if(S.w)L=L.filter(x=>x.d.w===S.w);
+ if(starOnly)L=L.filter(x=>S.star[x.uid]);return L;}
 function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function stats(){const L=pool(S.scope);let a=0,b=0,c=0,n=0;
  L.forEach(x=>{const v=S.rate[x.uid];if(v){n++;if(v==='a')a++;else if(v==='b')b++;else c++}});
@@ -180,7 +201,7 @@ function stats(){const L=pool(S.scope);let a=0,b=0,c=0,n=0;
  $('stat').innerHTML='<span>문제 <b>'+L.length+'</b>개 중 <b>'+n+'</b>개 채점</span>'+
  '<div class="meter"><i class="a" style="width:'+(a/t*100)+'%"></i><i class="b" style="width:'+(b/t*100)+'%"></i><i class="c" style="width:'+(c/t*100)+'%"></i></div>'+
  '<span>다 씀 <b>'+a+'</b> · 애매 <b>'+b+'</b> · 못 씀 <b>'+c+'</b></span>';}
-function pick(){const L=pool(S.scope);if(!L.length)return null;
+function pick(){const L=pool(S.scope,S.sonly);if(!L.length)return null;
  if(S.mode==='weak'){const w=L.filter(x=>S.rate[x.uid]==='c');const m=L.filter(x=>S.rate[x.uid]==='b');
   const u=L.filter(x=>!S.rate[x.uid]);const g=w.length?w:(m.length?m:(u.length?u:L));return shuf(g)[0];}
  if(S.mode==='new'){const u=L.filter(x=>!S.seen[x.uid]);return shuf(u.length?u:L)[0];}
@@ -188,7 +209,9 @@ function pick(){const L=pool(S.scope);if(!L.length)return null;
 let CUR=null,UROWS=3;
 function qhtml(x,hideN,idp){const d=x.d,r=x.r,n=r.steps.length;
  const rows=hideN?Math.max(UROWS,1):n;
- let h='<div class="card" data-uid="'+x.uid+'"><div class="dh"><div class="nm">'+d.name+'<span>'+d.ko+'</span></div>'+
+ let h='<div class="card" data-uid="'+x.uid+'"><div class="dh">'+
+ '<button class="stb" data-act="star" aria-pressed="'+(S.star[x.uid]?'true':'false')+'">'+(S.star[x.uid]?'★ 별표':'☆ 별표')+'</button>'+
+ '<div class="nm">'+d.name+'<span>'+d.ko+'</span></div>'+
  '<div class="cls">'+d.cls+'</div><div class="rt">'+WL(d.w)+' · '+r.t+(r.sub?' · 보조 경로':'')+
  (hideN?'':' · 중간체 '+n+'개')+'</div>'+(d.iu?'<div class="iu">'+d.iu+'</div>':'')+'</div>';
  h+='<div class="ends"><div class="endcell"><div class="tag">출발물질'+(r.start.length>1?' ('+r.start.length+'개)':'')+'</div>'+
@@ -253,20 +276,52 @@ function reveal(x,idp,hintOnly){const r=x.r;const box=$(idp+'rows');
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function paintRate(idp,uid){const v=S.rate[uid];
  document.querySelectorAll('#'+idp+'post .rb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===v));}
+function grabAns(idp){const box=$(idp+'rows');if(!box)return null;
+ const ins=box.querySelectorAll('input[type=text]');if(!ins.length)return null;
+ const o={};ins.forEach(i=>{if(i.value.trim())o[i.id.slice(idp.length)]=i.value});return o;}
+function keepAns(idp,x){if(!S.star[x.uid])return;const a=grabAns(idp);if(a){S.star[x.uid].ans=a;save()}}
+function restoreAns(idp,x){const st=S.star[x.uid];if(!st||!st.ans)return;const box=$(idp+'rows');if(!box)return;
+ box.querySelectorAll('input[type=text]').forEach(i=>{const v=st.ans[i.id.slice(idp.length)];if(v)i.value=v});}
+function starN(){return Object.keys(S.star).length}
+function setStb(root,x){const b=root&&root.querySelector('.stb');if(!b)return;
+ const on=!!S.star[x.uid];b.setAttribute('aria-pressed',on);b.textContent=on?'★ 별표':'☆ 별표';}
+function starBar(){const n=starN();
+ $('stonly').textContent='★ 별표만 풀기'+(n?' ('+n+')':'');
+ $('stonly').setAttribute('aria-pressed',!!S.sonly);
+ $('stcnt').textContent=n?('별표 '+n+'개 · 채운 답도 같이 저장돼요'):'문제 카드 오른쪽 위 ☆를 누르면 지금 채운 답까지 같이 저장돼요';
+ if(!$('stlist').hidden)drawStars();}
+function drawStars(){const L=RT.filter(x=>S.star[x.uid]);
+ $('stlist').innerHTML=L.length?L.map(x=>{const a=(S.star[x.uid]||{}).ans||{};const k=Object.keys(a).length;
+  return '<li data-uid="'+x.uid+'"><span class="n">'+x.d.name+'</span>'+
+  '<span class="k">'+WL(x.d.w)+' · '+x.r.t+' · '+(k?'채운 칸 '+k+'개':'빈칸으로 저장')+'</span>'+
+  '<span class="sp"></span><button class="btn s" data-go="1">이 문제 풀기</button>'+
+  '<button class="btn g s" data-del="1">별표 해제</button></li>'}).join('')
+  :'<li class="empty">별표한 문제가 아직 없어요. 문제 카드 오른쪽 위 ☆를 누르면 여기에 쌓입니다.</li>';
+ $('stlist').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const x=RT.find(y=>y.uid===b.closest('li').dataset.uid);if(!x)return;UROWS=3;drawOne(x);
+  window.scrollTo({top:0,behavior:'smooth'})});
+ $('stlist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  delete S.star[b.closest('li').dataset.uid];save();starBar();drawStars();
+  if(CUR)setStb($('qbox'),CUR);});}
 function bindCard(root,x,idp,after){
+ restoreAns(idp,x);
+ const rb=$(idp+'rows');if(rb)rb.addEventListener('input',()=>keepAns(idp,x));
  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;
-  if(a==='show'){S.seen[x.uid]=1;save();reveal(x,idp,false);
+  if(a==='star'){const on=!S.star[x.uid];
+   if(on)S.star[x.uid]={ans:grabAns(idp)||{},ts:Date.now()};else delete S.star[x.uid];
+   save();setStb(root,x);starBar();}
+  else if(a==='show'){S.seen[x.uid]=1;keepAns(idp,x);save();reveal(x,idp,false);
    root.querySelectorAll('#'+idp+'post .rb').forEach(r=>r.onclick=()=>{S.rate[x.uid]=r.dataset.r;save();paintRate(idp,x.uid);stats();if(after)after(r.dataset.r)});
    const nb=root.querySelector('#'+idp+'post [data-act=nx]');if(nb)nb.onclick=()=>nextQ();}
   else if(a==='hint'){reveal(x,idp,true)}
-  else if(a==='again'){drawOne(x)}
+  else if(a==='again'){if(S.star[x.uid])S.star[x.uid].ans={};save();drawOne(x)}
   else if(a==='plus'){UROWS++;drawOne(x,true)}
   else if(a==='minus'){UROWS=Math.max(1,UROWS-1);drawOne(x,true)}
   else if(a==='nx'){nextQ()}});}
 function drawOne(x,keep){CUR=x;const idp='q_';
  $('qbox').innerHTML=qhtml(x,S.hiden,idp);
  bindCard($('qbox'),x,idp,null);}
-function nextQ(){const x=pick();if(!x){$('qbox').innerHTML='<div class="card empty">이 조건에 맞는 문제가 없어요.</div>';return}
+function nextQ(){const x=pick();if(!x){$('qbox').innerHTML='<div class="card empty">'+(S.sonly?(starN()?'이 주차에는 별표한 문제가 없어요. 주차를 <b>전체</b>로 두면 보여요.':'아직 별표한 문제가 없어요. ★ 별표만 풀기를 끄고 문제 카드 오른쪽 위 ☆를 눌러 보세요.'):'이 조건에 맞는 문제가 없어요.')+'</div>';return}
  UROWS=3;drawOne(x);window.scrollTo({top:0,behavior:'smooth'})}
 // 세트
 let SET=null;
@@ -307,7 +362,7 @@ function chips(el,fn){el.innerHTML=[0].concat(WK.map(w=>w.w)).map(w=>
  '<button class="chip" data-w="'+w+'" aria-pressed="'+(S.w===w)+'">'+(w?w+'주차':'전체')+'</button>').join('');
  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.w=+b.dataset.w;save();
   ['wkp','wks','wkm'].forEach(id=>{document.querySelectorAll('#'+id+' .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.w===S.w))});
-  stats();if(fn)fn()});}
+  stats();starBar();if(fn)fn()});}
 chips($('wkp'),()=>nextQ());chips($('wks'),null);chips($('wkm'),()=>drawTbl());
 $('scope').value=S.scope;$('mode').value=S.mode;$('blank').value=S.blank;$('hiden').checked=!!S.hiden;$('cover').checked=!!S.cover;
 $('scope').onchange=e=>{S.scope=e.target.value;save();stats();nextQ()};
@@ -316,9 +371,13 @@ $('blank').onchange=e=>{S.blank=e.target.value;save();if(CUR)drawOne(CUR)};
 $('hiden').onchange=e=>{S.hiden=e.target.checked;save();if(CUR){UROWS=3;drawOne(CUR)}};
 $('cover').onchange=e=>{S.cover=e.target.checked;save();drawTbl()};
 $('next').onclick=nextQ;$('sstart').onclick=setStart;$('find').oninput=drawTbl;
+$('stonly').onclick=()=>{S.sonly=!S.sonly;save();starBar();nextQ()};
+$('stshow').onclick=()=>{const open=$('stlist').hidden;$('stlist').hidden=!open;
+ $('stshow').setAttribute('aria-pressed',open);$('stshow').textContent=open?'★ 목록 닫기':'★ 목록 보기';
+ if(open)drawStars()};
 $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{
  $('tabs').querySelectorAll('button').forEach(o=>o.setAttribute('aria-selected',o===b));
  ['p','s','m'].forEach(t=>$('v-'+t).hidden=(t!==b.dataset.t));
  if(b.dataset.t==='m')drawTbl();});
-stats();nextQ();drawTbl();
+starBar();stats();nextQ();drawTbl();
 </script></body></html>
